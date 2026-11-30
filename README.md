@@ -55,12 +55,6 @@ Each browser profile uses a random kitchen ID stored locally. This local applica
 
 New AI recipes and demo recipes list cookware, preparation utensils and serving crockery. Older saved recipes have an **Add equipment in selected language** action that uses Gemini to enrich the recipe.
 
-## Recipe images
-
-Gemini recipe cards and details request a finished-dish image from the backend. The SDK follows the [Google image generation documentation](https://ai.google.dev/gemini-api/docs/image-generation). Images are cached under `data/recipe-images`, excluded from Git, and their URLs are saved with recipes. Older Gemini recipes without images request one when opened. `GEMINI_IMAGE_MODEL` overrides the image model. Image generation uses your server key and requires image-generation quota.
-
-When the provider is unavailable or has no image quota, the backend selects a bundled illustrative serving photo or an ingredient inspiration photo. These carry a separate label. The current account returned zero free-tier image quota during live testing. UI loading, persistence and caching were verified with fixtures.
-
 ## Features
 
 | Area | Behavior |
@@ -106,8 +100,8 @@ The browser suite expects Demo Mode and starts the development servers if needed
 Checks performed during implementation:
 
 - TypeScript and the Vite production build completed successfully.
-- Thirteen backend, SDK, image-cache and SQLite tests passed, including persistence across database reopening and stale-write rejection. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
-- Nine Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, direct scanner-to-recipe generation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
+- Twelve backend, SDK and SQLite tests passed, including persistence across database reopening and stale-write rejection. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
+- Seven Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, direct scanner-to-recipe generation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
 - The health endpoint returned `{"status":"ok","mode":"Demo"}`. SDK behavior was tested with local fixtures. A separate live check using gemini-3.5-flash-lite returned one recipe and seven ingredient detections from the bundled harvest photo. Recognition accuracy was not graded.
 
 ## Production build
