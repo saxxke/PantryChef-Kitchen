@@ -1142,3 +1142,16 @@ legend {
   margin: 0 0 10px;
   line-height: 1.5;
 }
+
+.equipment-list {
+  list-style: disc;
+  padding-inline-start: 20px;
+  line-height: 1.8;
+}
+.sync-status {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f8ead2;
+  color: #614416;
+}

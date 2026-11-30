@@ -41,3 +41,13 @@ export const generate = (p: Preferences) =>
       body: JSON.stringify(p),
     },
   );
+
+export const translateRecipe = (
+  recipe: import("../types/kitchen").Recipe,
+  language: string,
+) =>
+  request("recipes/translate", z.object({ recipe: recipeSchema }), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ recipe, language }),
+  });

@@ -142,19 +142,75 @@ test("dashboard imagery, mobile navigation and responsive pages", async ({
   }
   expect(errors).toEqual([]);
 });
-test("photo ingredients and optional pantry selection are scoped to the request", async ({page})=>{
- await page.goto("/#/generate");
- await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
- await page.getByRole("button",{name:"Add ingredients from photo"}).click();
- await page.getByLabel("Upload image").setInputFiles("public/images/harvest.jpg");
- await page.getByRole("button",{name:"Run sample scan"}).click();
- await page.getByRole("button",{name:"Use these ingredients"}).click();
- await page.getByRole("button",{name:"Tomato",exact:true}).click();
- const sent=page.waitForRequest(r=>r.url().endsWith("/api/recipes/generate"));
- await page.getByRole("button",{name:"Generate recipes"}).click();
- const body=(await sent).postDataJSON();
- expect(body.pantry.map((i:{name:string})=>i.name).sort()).toEqual(["Spinach","Tomato"]);
- expect(body.allowMissing).toBe(true);
- await page.reload();
- await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+test("photo ingredients and optional pantry selection are scoped to the request", async ({
+  page,
+}) => {
+  await page.goto("/#/generate");
+  await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Add ingredients from photo" })
+    .click();
+  await page
+    .getByLabel("Upload image")
+    .setInputFiles("public/images/harvest.jpg");
+  await page.getByRole("button", { name: "Run sample scan" }).click();
+  await page.getByRole("button", { name: "Use these ingredients" }).click();
+  await page.getByRole("button", { name: "Tomato", exact: true }).click();
+  const sent = page.waitForRequest((r) =>
+    r.url().endsWith("/api/recipes/generate"),
+  );
+  await page.getByRole("button", { name: "Generate recipes" }).click();
+  const body = (await sent).postDataJSON();
+  expect(body.pantry.map((i: { name: string }) => i.name).sort()).toEqual([
+    "Spinach",
+    "Tomato",
+  ]);
+  expect(body.allowMissing).toBe(true);
+  await page.reload();
+  await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+});
+test("equipment and recipe language switch remain available after saving", async ({
+  page,
+}) => {
+  await page.route("**/api/health", (r) =>
+    r.fulfill({ json: { mode: "Gemini", status: "ok" } }),
+  );
+  await page.route("**/api/recipes/translate", (r) => {
+    const { recipe, language } = r.request().postDataJSON();
+    return r.fulfill({
+      json: {
+        recipe: {
+          ...recipe,
+          language,
+          steps: recipe.steps.map(() => "સામગ્રી તૈયાર કરો."),
+          equipment: {
+            cookware: ["વાસણ"],
+            utensils: ["ચમચી"],
+            serving: ["થાળી"],
+          },
+        },
+      },
+    });
+  });
+  await page.goto("/#/recipe/spinach-pasta");
+  await expect(
+    page.getByRole("heading", { name: "Cookware & crockery" }),
+  ).toBeVisible();
+  await page.getByLabel("Translate instructions").selectOption("Gujarati");
+  await page
+    .getByRole("button", { name: "Translate recipe", exact: true })
+    .click();
+  await expect(page.getByText("વાસણ", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Save recipe", exact: true }).click();
+  await page.reload();
+  await expect(page.getByText("વાસણ", { exact: true })).toBeVisible();
+  const snapshot = await page.evaluate(async () => {
+    const res = await fetch("/api/kitchen", {
+      headers: {
+        "X-Kitchen-Id": localStorage.getItem("pantrychef.kitchen.id")!,
+      },
+    });
+    return res.json();
+  });
+  expect(snapshot.state.saved[0].language).toBe("Gujarati");
 });

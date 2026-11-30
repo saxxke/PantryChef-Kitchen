@@ -32,6 +32,18 @@ export const languages = [
   "Marathi",
   "Spanish",
   "French",
+  "Gujarati",
+  "Kannada",
+  "Malayalam",
+  "Punjabi",
+  "Odia",
+  "Urdu",
+  "Arabic",
+  "German",
+  "Portuguese",
+  "Japanese",
+  "Korean",
+  "Chinese",
 ] as const;
 export const languageCodes: Record<string, string> = {
   English: "en",
@@ -42,6 +54,18 @@ export const languageCodes: Record<string, string> = {
   Marathi: "mr",
   Spanish: "es",
   French: "fr",
+  Gujarati: "gu",
+  Kannada: "kn",
+  Malayalam: "ml",
+  Punjabi: "pa",
+  Odia: "or",
+  Urdu: "ur",
+  Arabic: "ar",
+  German: "de",
+  Portuguese: "pt",
+  Japanese: "ja",
+  Korean: "ko",
+  Chinese: "zh",
 };
 export const nutrientSchema = z.object({
   calories: z.number().nonnegative(),
@@ -75,6 +99,11 @@ export const preferences = z.object({
   allowMissing: z.boolean().optional(),
 });
 export type Preferences = z.infer<typeof preferences>;
+export const equipmentSchema = z.object({
+  cookware: z.array(name).min(1),
+  utensils: z.array(name).min(1),
+  serving: z.array(name).min(1),
+});
 export const dishSchema = z.object({
   title: name,
   description: z.string().min(1),
@@ -98,6 +127,7 @@ export const dishSchema = z.object({
   nutrition: z.string().min(1),
   tip: z.string().min(1),
   nutrients: nutrientSchema.optional(),
+  equipment: equipmentSchema.optional(),
   language: z.enum(languages).optional(),
 });
 export const recipeSchema = dishSchema.extend({

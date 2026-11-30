@@ -2,7 +2,7 @@
 
 Scan. Cook. Save. Zero Waste.
 
-PantryChef is a local-first kitchen assistant for keeping an ingredient inventory, reviewing ingredients from a photograph and finding recipes that use food you already have.
+PantryChef is a local kitchen assistant for keeping an ingredient inventory, reviewing ingredients from a photograph and finding recipes that use food you already have.
 
 ![PantryChef kitchen dashboard in Demo Mode](docs/dashboard.png)
 
@@ -43,9 +43,17 @@ The generator starts with an empty selection. Type ingredients, use **Add ingred
 
 **Include recipes that need extra ingredients** allows complementary ingredients and shows shopping searches for missing foods on Blinkit and Instamart. These links open the store website, where availability and delivery depend on location. Turn it off to request recipes using only the supplied ingredients and water.
 
-Choose English, Hindi, Bengali, Tamil, Telugu, Marathi, Spanish or French for Gemini recipe content and cooking instructions. The app controls remain in English. Demo recipes are available in English. Existing saved recipes preserve their original language.
+Choose among 20 languages for Gemini recipe content and cooking instructions, including Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu, Arabic, German, Portuguese, Japanese, Korean and Chinese. The app controls remain in English. Demo recipes are available in English. Recipe details also offers **Translate recipe** to change the instructions, ingredients and equipment language of a saved recipe. Translations preserve the numeric nutrition, servings and timing fields.
 
 Recipe cards show estimated calories and protein. New Gemini recipes and the bundled collection include calories, protein, carbohydrates, fat and fiber per serving. Older saved recipes retain their existing nutrition text. All values are estimates.
+
+## Database and equipment
+
+Express stores pantry, saved recipes, history and pins in SQLite at `data/pantrychef.sqlite`. Set PANTRYCHEF_DB to override the database path. Node 24 provides the SQLite driver. The application imports existing browser data when its kitchen first connects, retains a browser backup, and reports save failures with a retry button. Revision checks reject stale updates from another tab. Reload after a conflict to load the latest server version.
+
+Each browser profile uses a random kitchen ID stored locally. This local application has no account login. Keep the server on loopback for personal use. Back up the database directory, and keep the browser kitchen ID to reconnect to the same kitchen. Database files and API credentials are excluded from Git.
+
+New AI recipes and demo recipes list cookware, preparation utensils and serving crockery. Older saved recipes have an **Add equipment in selected language** action that uses Gemini to enrich the recipe.
 
 ## Features
 
@@ -71,6 +79,9 @@ The expiry window includes today and the next three calendar days in the user's 
 | Endpoint | Request | Response |
 | --- | --- | --- |
 | `GET /api/health` | None | Status and configured mode. |
+| `GET /api/kitchen` | X-Kitchen-Id header | Snapshot and revision. |
+| `PUT /api/kitchen` | Snapshot, revision and kitchen ID | Updated revision, or HTTP 409 on conflict. |
+| `POST /api/recipes/translate` | Recipe and target language | Translated recipe with equipment. |
 | `POST /api/scan` | Raw image bytes with matching JPEG, PNG or WebP Content-Type | Source and editable detections. |
 | `POST /api/recipes/generate` | JSON matching the shared preferences schema | Source and up to three validated recipes. |
 
@@ -89,8 +100,8 @@ The browser suite expects Demo Mode and starts the development servers if needed
 Checks performed during implementation:
 
 - TypeScript and the Vite production build completed successfully.
-- Eleven backend and SDK contract tests passed. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
-- Five Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
+- Twelve backend, SDK and SQLite tests passed, including persistence across database reopening and stale-write rejection. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
+- Six Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
 - The health endpoint returned `{"status":"ok","mode":"Demo"}`. SDK behavior was tested with local fixtures. A separate live check using gemini-3.5-flash-lite returned one recipe and seven ingredient detections from the bundled harvest photo. Recognition accuracy was not graded.
 
 ## Production build
@@ -105,7 +116,7 @@ Express serves the built frontend and API together on [port 3001](http://127.0.0
 
 ## Limitations and next improvements
 
-Kitchen data belongs to the current browser profile and origin. Clearing site storage clears that kitchen. Native camera capture and system sharing depend on browser support. Sharing falls back to copying the recipe text.
+Kitchen data persists in SQLite. Clearing browser storage removes the kitchen ID and opens a new kitchen on the next visit. Native camera capture and system sharing depend on browser support. Sharing falls back to copying the recipe text.
 
 Demo generation searches five predefined plant-based recipes. Combinations outside that collection can return no matches. Demo matching uses ingredient names and does not convert pantry units or check stock sufficiency. AI nutrition values are estimates. Review detections, ingredients and dietary suitability before cooking.
 

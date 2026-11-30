@@ -156,6 +156,7 @@ export const catalog: Recipe[] = entries.map(
     ][i],
     language: "English",
     tip,
+    equipment: {cookware: image==="pasta"?["Large pot", "Frying pan"]:image==="rice"?["Saucepan", "Wok or large frying pan"]:["Saucepan"],utensils:["Knife", "Chopping board", "Stirring spoon", ...(image==="pasta"?["Colander"]:image===""?["Blender"]:[])],serving:[image==="pasta"||image==="rice"?"Dinner plates":"Serving bowls", "Serving spoon"]},
     source: "Kitchen collection",
   }),
 );

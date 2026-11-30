@@ -12,15 +12,21 @@ import {
 import { catalog } from "../data/recipes";
 import { useKitchen } from "../context/Kitchen";
 import { Photo } from "../components/RecipeCard";
-import { languageCodes } from "../types/kitchen";
+import { translateRecipe } from "../services/api";
+import { languages, type Recipe, languageCodes } from "../types/kitchen";
 import { daysLeft } from "../utils/dates";
 export function Details({ id }: { id: string }) {
-  const { state, save, pin, notice } = useKitchen();
+  const { state, set, mode, save, pin, notice } = useKitchen();
   const [checked, tick] = useState<number[]>([]);
-  const r =
+  const [translated, changeRecipe] = useState<Recipe | null>(null),
+    [target, chooseLanguage] = useState("English"),
+    [busy, loading] = useState(false),
+    [error, fail] = useState("");
+  const original =
     state.saved.find((x) => x.id === id) ||
     state.history.find((x) => x.id === id) ||
     catalog.find((x) => x.id === id);
+  const r = translated || original;
   if (!r)
     return (
       <div className="empty">
@@ -28,13 +34,34 @@ export function Details({ id }: { id: string }) {
         <a href="#/saved">Open your collection</a>
       </div>
     );
+  async function translate() {
+    if (!r) return;
+    loading(true);
+    fail("");
+    try {
+      const output = await translateRecipe(r, target);
+      changeRecipe(output.recipe);
+      set((s) => ({
+        ...s,
+        saved: s.saved.map((x) => (x.id === id ? output.recipe : x)),
+        history: [output.recipe, ...s.history.filter((x) => x.id !== id)].slice(
+          0,
+          100,
+        ),
+      }));
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      loading(false);
+    }
+  }
   const ingredients =
     r.source === "Kitchen collection"
       ? r.ingredients.map((i) => ({
           ...i,
           missing: !state.pantry.some(
             (x) =>
-              x.name.toLowerCase() === i.name.toLowerCase() &&
+              x.name.toLowerCase() === (i.searchName || i.name).toLowerCase() &&
               daysLeft(x.expiry) >= 0,
           ),
         }))
@@ -52,6 +79,14 @@ export function Details({ id }: { id: string }) {
     ...ingredients.map(
       (i) => i.amount + " " + i.name + (i.missing ? " (missing)" : ""),
     ),
+    "Equipment",
+    ...(r.equipment
+      ? [
+          ...r.equipment.cookware,
+          ...r.equipment.utensils,
+          ...r.equipment.serving,
+        ]
+      : []),
     "Method",
     ...r.steps.map((s, k) => k + 1 + ". " + s),
     "Estimated nutrition per serving: " + r.nutrition,
@@ -72,7 +107,10 @@ export function Details({ id }: { id: string }) {
     }
   }
   return (
-    <div lang={languageCodes[r.language || "English"]}>
+    <div
+      lang={languageCodes[r.language || "English"]}
+      dir={["Urdu", "Arabic"].includes(r.language || "") ? "rtl" : "ltr"}
+    >
       <a href="#/saved" className="text-link">
         Recipe collection
       </a>
@@ -123,6 +161,69 @@ export function Details({ id }: { id: string }) {
           Share
         </button>
       </div>
+      <section className="panel top" lang="en">
+        <h2>Recipe language</h2>
+        <div className="actions">
+          <label>
+            Translate instructions
+            <select
+              value={target}
+              onChange={(e) => chooseLanguage(e.target.value)}
+            >
+              {languages.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn green"
+            disabled={busy || mode !== "Gemini"}
+            onClick={translate}
+          >
+            {busy ? "Translating…" : "Translate recipe"}
+          </button>
+        </div>
+        <p>
+          Current language · {r.language || "English"}. Translation also updates
+          this recipe in your saved collection.
+        </p>
+        {mode !== "Gemini" && <p>Connect Gemini to translate recipes.</p>}
+        {error && <p role="alert">{error}</p>}
+      </section>
+      <section className="panel top">
+        <h2>Cookware &amp; crockery</h2>
+        {r.equipment ? (
+          <div className="form-grid three">
+            {(
+              [
+                ["Cookware", r.equipment.cookware],
+                ["Preparation utensils", r.equipment.utensils],
+                ["Serving crockery", r.equipment.serving],
+              ] as const
+            ).map(([label, items]) => (
+              <div key={label}>
+                <h3>{label}</h3>
+                <ul className="equipment-list">
+                  {items.map((item, k) => (
+                    <li key={k}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <>
+            <p>This older recipe has no equipment list yet.</p>
+            <button
+              className="btn light"
+              disabled={busy || mode !== "Gemini"}
+              onClick={translate}
+            >
+              Add equipment in selected language
+            </button>
+          </>
+        )}
+      </section>
       <div className="detail-grid">
         <section className="panel">
           <h2>Ingredients</h2>
