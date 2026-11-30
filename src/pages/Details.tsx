@@ -12,6 +12,7 @@ import {
 import { catalog } from "../data/recipes";
 import { useKitchen } from "../context/Kitchen";
 import { Photo } from "../components/RecipeCard";
+import { languageCodes } from "../types/kitchen";
 import { daysLeft } from "../utils/dates";
 export function Details({ id }: { id: string }) {
   const { state, save, pin, notice } = useKitchen();
@@ -54,6 +55,7 @@ export function Details({ id }: { id: string }) {
     "Method",
     ...r.steps.map((s, k) => k + 1 + ". " + s),
     "Estimated nutrition per serving: " + r.nutrition,
+    ...(r.nutrients ? [JSON.stringify(r.nutrients)] : []),
     "Zero-waste tip: " + r.tip,
   ].join("\n");
   async function share(native: boolean) {
@@ -70,7 +72,7 @@ export function Details({ id }: { id: string }) {
     }
   }
   return (
-    <>
+    <div lang={languageCodes[r.language || "English"]}>
       <a href="#/saved" className="text-link">
         Recipe collection
       </a>
@@ -153,14 +155,70 @@ export function Details({ id }: { id: string }) {
           </ol>
         </section>
       </div>
+      {ingredients.some((i) => i.missing) && (
+        <section className="panel top">
+          <h2>Buy missing ingredients</h2>
+          <p>
+            Search your preferred store. Availability, prices and delivery
+            depend on your location.
+          </p>
+          {ingredients
+            .filter((i) => i.missing)
+            .map((i, k) => (
+              <div className="shopping-row" key={k}>
+                <strong>{i.name}</strong>
+                <div className="actions">
+                  {[
+                    ["Blinkit", "https://blinkit.com/s/?q="],
+                    [
+                      "Instamart",
+                      "https://www.swiggy.com/instamart/search?custom_back=true&query=",
+                    ],
+                  ].map(([store, url]) => (
+                    <a
+                      className="btn light"
+                      key={store}
+                      href={url + encodeURIComponent(i.searchName || i.name)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={"Buy " + i.name + " on " + store}
+                    >
+                      {store}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+        </section>
+      )}
       <section className="panel top">
         <h3>
           <Leaf size={18} /> Zero-waste tip
         </h3>
         <p>{r.tip}</p>
         <strong>Estimated nutrition per serving</strong>
-        <p>{r.nutrition}</p>
+        {r.nutrients ? (
+          <div className="nutrition-grid">
+            {[
+              ["Energy", r.nutrients.calories, "kcal"],
+              ["Protein", r.nutrients.protein, "g"],
+              ["Carbohydrates", r.nutrients.carbohydrates, "g"],
+              ["Fat", r.nutrients.fat, "g"],
+              ["Fiber", r.nutrients.fiber, "g"],
+            ].map(([label, value, unit]) => (
+              <div key={label}>
+                <b>
+                  {value} {unit}
+                </b>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p>{r.nutrition}</p>
+        )}
+        <p>Estimates vary with brands, quantities and preparation.</p>
       </section>
-    </>
+    </div>
   );
 }

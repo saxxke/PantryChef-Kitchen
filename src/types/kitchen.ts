@@ -23,6 +23,33 @@ export const diets = [
   "Non-vegetarian",
   "Other",
 ] as const;
+export const languages = [
+  "English",
+  "Hindi",
+  "Bengali",
+  "Tamil",
+  "Telugu",
+  "Marathi",
+  "Spanish",
+  "French",
+] as const;
+export const languageCodes: Record<string, string> = {
+  English: "en",
+  Hindi: "hi",
+  Bengali: "bn",
+  Tamil: "ta",
+  Telugu: "te",
+  Marathi: "mr",
+  Spanish: "es",
+  French: "fr",
+};
+export const nutrientSchema = z.object({
+  calories: z.number().nonnegative(),
+  protein: z.number().nonnegative(),
+  carbohydrates: z.number().nonnegative(),
+  fat: z.number().nonnegative(),
+  fiber: z.number().nonnegative(),
+});
 export const levels = ["Easy", "Medium", "Advanced"] as const;
 const name = z.string().trim().min(1).max(100);
 export const itemSchema = z.object({
@@ -44,6 +71,8 @@ export const preferences = z.object({
   servings: z.number().int().min(1).max(12),
   difficulty: z.enum(["Any difficulty", ...levels]),
   today: z.iso.date(),
+  language: z.enum(languages).optional(),
+  allowMissing: z.boolean().optional(),
 });
 export type Preferences = z.infer<typeof preferences>;
 export const dishSchema = z.object({
@@ -56,11 +85,20 @@ export const dishSchema = z.object({
   cook: z.number().int().nonnegative(),
   servings: z.number().int().positive(),
   ingredients: z
-    .array(z.object({ name, amount: z.string().min(1), missing: z.boolean() }))
+    .array(
+      z.object({
+        name,
+        amount: z.string().min(1),
+        missing: z.boolean(),
+        searchName: name.optional(),
+      }),
+    )
     .min(1),
   steps: z.array(z.string().min(1)).min(1),
   nutrition: z.string().min(1),
   tip: z.string().min(1),
+  nutrients: nutrientSchema.optional(),
+  language: z.enum(languages).optional(),
 });
 export const recipeSchema = dishSchema.extend({
   id: z.string(),

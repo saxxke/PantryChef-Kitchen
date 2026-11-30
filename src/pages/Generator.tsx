@@ -5,25 +5,39 @@ import {
   cuisines,
   diets,
   levels,
+  languages,
   type Preferences,
   type Recipe,
 } from "../types/kitchen";
 import { generate } from "../services/api";
 import { localDate, daysLeft } from "../utils/dates";
+import { Scanner } from "./Scanner";
+import type { Item } from "../types/kitchen";
 import { RecipeCard } from "../components/RecipeCard";
 export function Generator() {
   const { state, set, mode } = useKitchen();
   const available = state.pantry
     .filter((i) => daysLeft(i.expiry) >= 0)
     .sort((a, b) => daysLeft(a.expiry) - daysLeft(b.expiry));
-  const [ids, select] = useState(available.map((i) => i.id)),
+  const [ids, select] = useState<string[]>([]),
     [extra, enter] = useState(""),
+    [scanned, setScanned] = useState<Item[]>([]),
+    [showScanner, toggleScanner] = useState(false),
     [p, prefs] = useState<
       Pick<
         Preferences,
-        "cuisine" | "diet" | "otherDiet" | "minutes" | "servings" | "difficulty"
+        | "cuisine"
+        | "diet"
+        | "otherDiet"
+        | "minutes"
+        | "servings"
+        | "difficulty"
+        | "language"
+        | "allowMissing"
       >
     >({
+      language: "English",
+      allowMissing: true,
       cuisine: "Any cuisine",
       diet: "Any diet",
       otherDiet: "",
@@ -42,9 +56,10 @@ export function Generator() {
     try {
       const output = await generate({
         ...p,
-        pantry: state.pantry.filter(
-          (i) => ids.includes(i.id) || daysLeft(i.expiry) < 0,
-        ),
+        pantry: [
+          ...state.pantry.filter((i) => ids.includes(i.id)),
+          ...scanned,
+        ].filter((i) => daysLeft(i.expiry) >= 0),
         extra: extra
           .split(",")
           .map((i) => i.trim())
@@ -77,8 +92,44 @@ export function Generator() {
       {mode === "Demo" && (
         <p className="mode-note">
           Demo Mode · Results come from a small collection of predefined
-          recipes.
+          recipes. Recipe language is English in Demo Mode.
         </p>
+      )}
+      <div className="actions">
+        <button
+          className="btn light"
+          onClick={() => toggleScanner(!showScanner)}
+        >
+          {showScanner ? "Close scanner" : "Add ingredients from photo"}
+        </button>
+      </div>
+      {showScanner && (
+        <section className="panel top">
+          <Scanner
+            onConfirm={(items) => {
+              setScanned(items);
+              toggleScanner(false);
+            }}
+          />
+        </section>
+      )}
+      {scanned.length > 0 && (
+        <div className="panel top">
+          <h3>Ingredients from your photo</h3>
+          <div className="chips">
+            {scanned.map((i) => (
+              <button
+                type="button"
+                className="chip selected"
+                key={i.id}
+                onClick={() => setScanned(scanned.filter((x) => x.id !== i.id))}
+              >
+                {i.name} ×
+              </button>
+            ))}
+          </div>
+          <p>Click an ingredient to remove it from this recipe request.</p>
+        </div>
       )}
       <form
         className="panel"
@@ -87,8 +138,11 @@ export function Generator() {
           run();
         }}
       >
-        <h2>Available ingredients</h2>
-        <p>Ingredients nearing expiry appear first.</p>
+        <h2>Choose from your pantry</h2>
+        <p>
+          Optional · Select ingredients you want to cook with. Ingredients
+          nearing expiry appear first.
+        </p>
         <div className="chips">
           {available.map((i) => (
             <button
@@ -109,7 +163,7 @@ export function Generator() {
           ))}
         </div>
         <label>
-          Additional ingredients
+          Your ingredients
           <input
             placeholder="e.g. chickpeas, ginger, basil"
             maxLength={1000}
@@ -117,12 +171,26 @@ export function Generator() {
             onChange={(e) => enter(e.target.value)}
           />
         </label>
+        <label className="checkrow">
+          <input
+            type="checkbox"
+            checked={p.allowMissing}
+            onChange={(e) => prefs({ ...p, allowMissing: e.target.checked })}
+          />
+          Include recipes that need extra ingredients
+        </label>
+        <p>Missing ingredients will have shopping links.</p>
         <hr />
         <h2>Cooking preferences</h2>
         <div className="form-grid three">
           {(
             [
               { key: "cuisine", label: "Cuisine", options: cuisines },
+              {
+                key: "language",
+                label: "Recipe language",
+                options: mode === "Demo" ? (["English"] as const) : languages,
+              },
               { key: "diet", label: "Dietary preference", options: diets },
               {
                 key: "difficulty",
@@ -182,7 +250,7 @@ export function Generator() {
         </div>
         <button
           className="btn green top"
-          disabled={busy || (!ids.length && !extra.trim())}
+          disabled={busy || (!ids.length && !scanned.length && !extra.trim())}
         >
           <Sparkles />
           {busy ? "Finding recipes…" : "Generate recipes"}

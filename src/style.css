@@ -1108,3 +1108,37 @@ legend {
 .cards > div > .recipe-card {
   height: auto;
 }
+
+.shopping-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.nutrition-grid > div {
+  padding: 14px;
+  border-radius: 10px;
+  background: #e8efdf;
+}
+.nutrition-grid b,
+.nutrition-grid span {
+  display: block;
+}
+.nutrition-grid span,
+.card-nutrition {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.card-nutrition {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}

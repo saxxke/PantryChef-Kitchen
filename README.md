@@ -37,6 +37,16 @@ For the scanner, select a JPEG, PNG or WebP up to 5 MB. **Run sample scan** retu
 
 The server defaults to `gemini-3.8-flash`. Override `GEMINI_MODEL` with a model available to your account that supports image input and structured output. The backend uses the official `@google/genai` Interactions API, requests JSON matching a schema and validates the response with Zod. The scanner sends the chosen photograph to Google when you request a live scan. Recipe requests send the supplied inventory and preferences. API errors appear in the interface. [Google model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash)
 
+## Ingredient selection, shopping and languages
+
+The generator starts with an empty selection. Type ingredients, use **Add ingredients from photo** to review a scan for this request, or explicitly select pantry chips. Photo ingredients added in the generator stay with that request. The standalone scanner still lets you add ingredients to pantry.
+
+**Include recipes that need extra ingredients** allows complementary ingredients and shows shopping searches for missing foods on Blinkit and Instamart. These links open the store website, where availability and delivery depend on location. Turn it off to request recipes using only the supplied ingredients and water.
+
+Choose English, Hindi, Bengali, Tamil, Telugu, Marathi, Spanish or French for Gemini recipe content and cooking instructions. The app controls remain in English. Demo recipes are available in English. Existing saved recipes preserve their original language.
+
+Recipe cards show estimated calories and protein. New Gemini recipes and the bundled collection include calories, protein, carbohydrates, fat and fiber per serving. Older saved recipes retain their existing nutrition text. All values are estimates.
+
 ## Features
 
 | Area | Behavior |
@@ -79,8 +89,8 @@ The browser suite expects Demo Mode and starts the development servers if needed
 Checks performed during implementation:
 
 - TypeScript and the Vite production build completed successfully.
-- Nine backend and SDK contract tests passed. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
-- Four Chrome browser scenarios passed. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
+- Eleven backend and SDK contract tests passed. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
+- Five Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
 - The health endpoint returned `{"status":"ok","mode":"Demo"}`. SDK behavior was tested with local fixtures. A separate live check using gemini-3.5-flash-lite returned one recipe and seven ingredient detections from the bundled harvest photo. Recognition accuracy was not graded.
 
 ## Production build

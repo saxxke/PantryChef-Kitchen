@@ -5,7 +5,11 @@ import { useKitchen } from "../context/Kitchen";
 import { ItemFields, newItem } from "../components/ItemFields";
 import { itemSchema, type Item } from "../types/kitchen";
 import { go } from "../hooks/useRoute";
-export function Scanner() {
+export function Scanner({
+  onConfirm,
+}: {
+  onConfirm?: (items: Item[]) => void;
+}) {
   const { mode, set, notice } = useKitchen();
   const [file, choose] = useState<File | null>(null),
     [url, preview] = useState(""),
@@ -62,10 +66,12 @@ export function Scanner() {
           <p className="eyebrow">
             <span /> INGREDIENT RECOGNITION
           </p>
-          <h1>Fridge scanner</h1>
-          <p>
-            Photograph your ingredients, then review what goes into your pantry.
-          </p>
+          {onConfirm ? (
+            <h2>Scan ingredients for this recipe</h2>
+          ) : (
+            <h1>Fridge scanner</h1>
+          )}
+          <p>Photograph your ingredients, then review the detected foods.</p>
         </div>
       </header>
       {mode === "Demo" && (
@@ -160,6 +166,10 @@ export function Scanner() {
               fail("Check the ingredient names, quantities and units.");
               return;
             }
+            if (onConfirm) {
+              onConfirm(parsed.data);
+              return;
+            }
             set((s) => ({ ...s, pantry: [...s.pantry, ...parsed.data] }));
             notice("Ingredients added to your pantry.");
             go("/pantry");
@@ -202,7 +212,7 @@ export function Scanner() {
           ))}
           <button className="btn green" disabled={!rows.length}>
             <Check />
-            Confirm and add to pantry
+            {onConfirm ? "Use these ingredients" : "Confirm and add to pantry"}
           </button>
         </form>
       )}

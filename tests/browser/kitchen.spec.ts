@@ -1,4 +1,32 @@
 import { test, expect } from "@playwright/test";
+import { matched } from "../../src/data/recipes";
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/health", (r) =>
+    r.fulfill({ json: { mode: "Demo", status: "ok" } }),
+  );
+  await page.route("**/api/recipes/generate", (r) =>
+    r.fulfill({
+      json: {
+        source: "Demo",
+        recipes: matched(r.request().postDataJSON()).map((x) => ({
+          ...x,
+          id: crypto.randomUUID(),
+          source: "Demo",
+        })),
+      },
+    }),
+  );
+  await page.route("**/api/scan", (r) =>
+    r.fulfill({
+      json: {
+        source: "Demo",
+        ingredients: [
+          { name: "Spinach", category: "Vegetables", confidence: "Unknown" },
+        ],
+      },
+    }),
+  );
+});
 test("pantry CRUD, filters, confirmation and persistence", async ({ page }) => {
   await page.goto("/#/pantry");
   await page.getByRole("button", { name: "Add ingredient" }).click();
@@ -27,9 +55,15 @@ test("generate, check ingredients, save, pin, reopen, view history", async ({
   page,
 }) => {
   await page.goto("/#/generate");
+  await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+  await page.getByLabel("Your ingredients", { exact: true }).fill("spinach");
   await page.getByLabel("Cuisine", { exact: true }).selectOption("Italian");
   await page.getByRole("button", { name: "Generate recipes" }).click();
   await page.getByRole("heading", { name: "Garden spinach pasta" }).click();
+  await expect(
+    page.getByRole("link", { name: /Buy Pasta on Blinkit/ }),
+  ).toHaveAttribute("href", "https://blinkit.com/s/?q=Pasta");
+  await expect(page.getByText("Carbohydrates", { exact: true })).toBeVisible();
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Save recipe", exact: true }).click();
   await page.getByRole("button", { name: "Pin recipe" }).click();
@@ -107,4 +141,20 @@ test("dashboard imagery, mobile navigation and responsive pages", async ({
     ).toBe(true);
   }
   expect(errors).toEqual([]);
+});
+test("photo ingredients and optional pantry selection are scoped to the request", async ({page})=>{
+ await page.goto("/#/generate");
+ await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+ await page.getByRole("button",{name:"Add ingredients from photo"}).click();
+ await page.getByLabel("Upload image").setInputFiles("public/images/harvest.jpg");
+ await page.getByRole("button",{name:"Run sample scan"}).click();
+ await page.getByRole("button",{name:"Use these ingredients"}).click();
+ await page.getByRole("button",{name:"Tomato",exact:true}).click();
+ const sent=page.waitForRequest(r=>r.url().endsWith("/api/recipes/generate"));
+ await page.getByRole("button",{name:"Generate recipes"}).click();
+ const body=(await sent).postDataJSON();
+ expect(body.pantry.map((i:{name:string})=>i.name).sort()).toEqual(["Spinach","Tomato"]);
+ expect(body.allowMissing).toBe(true);
+ await page.reload();
+ await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
 });

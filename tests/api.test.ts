@@ -114,3 +114,13 @@ test("incorrect signatures and oversized uploads are rejected", async () => {
     assert.equal(r.status, expected);
   }
 });
+
+test("strict available-only mode excludes recipes requiring purchases", async () => {
+  const r = await post({ ...p, allowMissing: false });
+  assert.deepEqual((await r.json()).recipes, []);
+});
+test("demo rejects unsupported language and includes nutrient estimates", async () => {
+  assert.equal((await post({ ...p, language: "Bengali" })).status, 400);
+  const data = await (await post(p)).json();
+  assert.ok(data.recipes[0].nutrients.carbohydrates > 0);
+});

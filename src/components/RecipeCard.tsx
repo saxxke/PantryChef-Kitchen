@@ -31,6 +31,12 @@ export function RecipeCard({ r }: { r: Recipe }) {
             {r.cuisine} · {r.diet}
           </small>
           <h3>{r.title}</h3>
+          <p className="card-nutrition">
+            {r.nutrients
+              ? `${r.nutrients.calories} kcal · ${r.nutrients.protein} g protein per serving`
+              : r.nutrition}{" "}
+            · Estimated
+          </p>
           <span className="metadata">
             <Clock3 />
             {r.prep + r.cook} min <i /> <ChartNoAxesColumnIncreasing />

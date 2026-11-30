@@ -147,6 +147,14 @@ export const catalog: Recipe[] = entries.map(
       "330 kcal · 18 g protein",
       "120 kcal · 2 g protein",
     ][i],
+    nutrients: [
+      { calories: 380, protein: 12, carbohydrates: 60, fat: 11, fiber: 6 },
+      { calories: 340, protein: 19, carbohydrates: 48, fat: 8, fiber: 10 },
+      { calories: 340, protein: 7, carbohydrates: 58, fat: 9, fiber: 4 },
+      { calories: 330, protein: 18, carbohydrates: 47, fat: 8, fiber: 9 },
+      { calories: 120, protein: 2, carbohydrates: 17, fat: 5, fiber: 5 },
+    ][i],
+    language: "English",
     tip,
     source: "Kitchen collection",
   }),
@@ -188,6 +196,11 @@ export function matched(p: Preferences): Recipe[] {
             !available.has(i.name.toLowerCase()),
         ) &&
         score(r) > 0,
+    )
+    .filter(
+      (r) =>
+        p.allowMissing !== false ||
+        r.ingredients.every((i) => available.has(i.name.toLowerCase())),
     )
     .sort((a, b) => score(b) - score(a))
     .slice(0, 3)
