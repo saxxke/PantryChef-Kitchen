@@ -1,3 +1,4 @@
+import {rankByExpiry} from "../utils/expiry.ts";
 import type { Recipe, Preferences } from "../types/kitchen.ts";
 type Entry = [
   string,
@@ -184,7 +185,7 @@ export function matched(p: Preferences): Recipe[] {
             : 1)
       );
     }, 0);
-  return catalog
+  const candidates=catalog
     .filter(
       (r) =>
         (p.cuisine === "Any cuisine" || p.cuisine === r.cuisine) &&
@@ -204,7 +205,6 @@ export function matched(p: Preferences): Recipe[] {
         r.ingredients.every((i) => available.has(i.name.toLowerCase())),
     )
     .sort((a, b) => score(b) - score(a))
-    .slice(0, 3)
     .map((r) => ({
       ...r,
       servings: p.servings,
@@ -216,4 +216,5 @@ export function matched(p: Preferences): Recipe[] {
         missing: !available.has(i.name.toLowerCase()),
       })),
     }));
+  return rankByExpiry(candidates,p.pantry,p.today).slice(0,3);
 }

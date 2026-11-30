@@ -10,7 +10,8 @@ import {
   type Recipe,
 } from "../types/kitchen";
 import { generate } from "../services/api";
-import { localDate, daysLeft } from "../utils/dates";
+import { expiringSoon } from "../utils/expiry";
+import { localDate, daysLeft, expiryText } from "../utils/dates";
 import { Scanner } from "./Scanner";
 import type { Item } from "../types/kitchen";
 import { RecipeCard } from "../components/RecipeCard";
@@ -49,6 +50,10 @@ export function Generator() {
     [error, fail] = useState(""),
     [results, show] = useState<Recipe[] | null>(null),
     [source, setSource] = useState("");
+  const priorityItems = expiringSoon(
+    [...state.pantry.filter((i) => ids.includes(i.id)), ...scanned],
+    localDate(),
+  );
   const startedFromScan = useRef(false);
   useEffect(() => {
     if (recipeDraft.length && !startedFromScan.current) {
@@ -167,8 +172,17 @@ export function Generator() {
               }
             >
               {ids.includes(i.id) && <Check size={14} />} {i.name}
+              {daysLeft(i.expiry) <= 3 && (
+                <small className="pill warm">{expiryText(i.expiry)}</small>
+              )}
             </button>
           ))}
+        </div>
+        <div className="mode-note" role="status">
+          {priorityItems.length
+            ? "Expiry awareness · Prioritizing " +
+              priorityItems.map((i) => i.name).join(", ")
+            : "Expiry awareness · Select dated pantry ingredients or enter expiry dates when reviewing a photo to prioritize foods due within three days."}
         </div>
         <label>
           Your ingredients

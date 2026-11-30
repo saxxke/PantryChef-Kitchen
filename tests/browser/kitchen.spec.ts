@@ -155,7 +155,7 @@ test("photo ingredients and optional pantry selection are scoped to the request"
     .setInputFiles("public/images/harvest.jpg");
   await page.getByRole("button", { name: "Run sample scan" }).click();
   await page.getByRole("button", { name: "Use these ingredients" }).click();
-  await page.getByRole("button", { name: "Tomato", exact: true }).click();
+  await page.getByRole("button", { name: /^Tomato/ }).click();
   const sent = page.waitForRequest((r) =>
     r.url().endsWith("/api/recipes/generate"),
   );
@@ -218,7 +218,9 @@ test("standalone scanner generates recipes directly from reviewed ingredients", 
   page,
 }) => {
   await page.goto("/#/scanner");
-  await expect(page.getByRole("heading", {name:"Fridge scanner",exact:true})).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Fridge scanner", exact: true }),
+  ).toBeVisible();
   const before = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("pantrychef.kitchen.v1") || "null"),
   );
@@ -247,4 +249,23 @@ test("standalone scanner generates recipes directly from reviewed ingredients", 
     JSON.parse(localStorage.getItem("pantrychef.kitchen.v1") || "null"),
   );
   expect(after.pantry).toEqual(before.pantry);
+});
+test("expiry awareness prioritizes selected foods without preselecting pantry", async ({
+  page,
+}) => {
+  await page.goto("/#/generate");
+  await expect(
+    page.getByRole("heading", { name: "Recipe generator", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+  const spinach = page.getByRole("button", { name: /Spinach/ });
+  await expect(spinach).toContainText("1 day left");
+  await spinach.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Expiry awareness" }),
+  ).toContainText("Spinach");
+  await page
+    .getByRole("button", { name: "Generate recipes", exact: true })
+    .click();
+  await expect(page.locator(".expiry-recipe").first()).toContainText("Spinach");
 });

@@ -134,6 +134,7 @@ export const recipeSchema = dishSchema.extend({
   id: z.string(),
   source: z.enum(["Demo", "Gemini", "Kitchen collection"]),
   image: z.string().optional(),
+  usesExpiringSoon: z.array(z.string()).optional(),
 });
 export type Recipe = z.infer<typeof recipeSchema>;
 export const scanSchema = z.object({

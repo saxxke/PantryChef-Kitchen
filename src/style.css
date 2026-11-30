@@ -1155,3 +1155,12 @@ legend {
   background: #f8ead2;
   color: #614416;
 }
+
+.expiry-recipe {
+  color: #79501e;
+  background: #faead1;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  margin: 8px 0;
+}

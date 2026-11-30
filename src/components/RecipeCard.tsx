@@ -9,7 +9,7 @@ import type { Recipe } from "../types/kitchen";
 import { useState } from "react";
 export function Photo({ r }: { r: Recipe }) {
   const [broken, set] = useState(false);
-  return r.image && !broken ? (
+  return r.source !== "Gemini" && r.image && !broken ? (
     <img src={r.image} onError={() => set(true)} alt={r.title} />
   ) : (
     <div className="food-fallback" aria-label="Recipe illustration">
@@ -31,6 +31,11 @@ export function RecipeCard({ r }: { r: Recipe }) {
             {r.cuisine} · {r.diet}
           </small>
           <h3>{r.title}</h3>
+          {!!r.usesExpiringSoon?.length && (
+            <p className="expiry-recipe">
+              Use soon · {r.usesExpiringSoon.join(", ")}
+            </p>
+          )}
           <p className="card-nutrition">
             {r.nutrients
               ? `${r.nutrients.calories} kcal · ${r.nutrients.protein} g protein per serving`

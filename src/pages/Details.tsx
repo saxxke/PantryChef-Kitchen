@@ -123,6 +123,12 @@ export function Details({ id }: { id: string }) {
       </p>
       <h1>{r.title}</h1>
       <p className="intro">{r.description}</p>
+      {!!r.usesExpiringSoon?.length && (
+        <p className="mode-note">
+          Expiry awareness · Uses {r.usesExpiringSoon.join(", ")} from
+          ingredients due soon when this recipe was recommended.
+        </p>
+      )}
       <div className="detail-meta">
         <span>
           <Clock3 />

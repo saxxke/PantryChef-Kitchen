@@ -55,6 +55,12 @@ Each browser profile uses a random kitchen ID stored locally. This local applica
 
 New AI recipes and demo recipes list cookware, preparation utensils and serving crockery. Older saved recipes have an **Add equipment in selected language** action that uses Gemini to enrich the recipe.
 
+## Expiry awareness
+
+The generator prioritizes selected ingredients with an expiry date from today through the next three calendar days. Pantry chips show days remaining, and the form lists selected foods receiving priority. Photo ingredients participate when you enter dates during review. Expired ingredients are excluded. Pantry selections start empty.
+
+Gemini receives an explicit list of foods due soon. The backend ranks returned recipes by their use of those foods, with greater weight for earlier dates. Demo and dashboard recipe matching use the same ranking. Recipe cards identify which foods earned expiry priority. Dates come from user input.
+
 ## Features
 
 | Area | Behavior |
@@ -100,8 +106,8 @@ The browser suite expects Demo Mode and starts the development servers if needed
 Checks performed during implementation:
 
 - TypeScript and the Vite production build completed successfully.
-- Twelve backend, SDK and SQLite tests passed, including persistence across database reopening and stale-write rejection. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
-- Seven Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, direct scanner-to-recipe generation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
+- Fourteen backend, SDK, expiry and SQLite tests passed, including persistence across database reopening and stale-write rejection. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
+- Eight Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, direct scanner-to-recipe generation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
 - The health endpoint returned `{"status":"ok","mode":"Demo"}`. SDK behavior was tested with local fixtures. A separate live check using gemini-3.5-flash-lite returned one recipe and seven ingredient detections from the bundled harvest photo. Recognition accuracy was not graded.
 
 ## Production build
