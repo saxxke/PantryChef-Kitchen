@@ -218,7 +218,9 @@ test("standalone scanner generates recipes directly from reviewed ingredients", 
   page,
 }) => {
   await page.goto("/#/scanner");
-  await expect(page.getByRole("heading", {name:"Fridge scanner",exact:true})).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Fridge scanner", exact: true }),
+  ).toBeVisible();
   const before = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("pantrychef.kitchen.v1") || "null"),
   );
@@ -247,4 +249,92 @@ test("standalone scanner generates recipes directly from reviewed ingredients", 
     JSON.parse(localStorage.getItem("pantrychef.kitchen.v1") || "null"),
   );
   expect(after.pantry).toEqual(before.pantry);
+});
+test("Gemini recipe images load, are labeled and survive saving", async ({
+  page,
+}) => {
+  const image = "/api/recipe-images/" + "a".repeat(64) + ".png";
+  let calls = 0;
+  await page.route("**/api/recipes/generate", (r) =>
+    r.fulfill({
+      json: {
+        source: "Gemini",
+        recipes: matched(r.request().postDataJSON())
+          .slice(0, 1)
+          .map((x) => ({
+            ...x,
+            id: "image-test",
+            source: "Gemini",
+            image: undefined,
+          })),
+      },
+    }),
+  );
+  await page.route("**/api/recipes/image", (r) => {
+    calls++;
+    return r.fulfill({ json: { image } });
+  });
+  await page.route("**/api/recipe-images/*.png", (r) =>
+    r.fulfill({ path: "public/images/pasta.jpg", contentType: "image/jpeg" }),
+  );
+  await page.goto("/#/generate");
+  await page.getByLabel("Your ingredients", { exact: true }).fill("spinach");
+  await page.getByLabel("Cuisine", { exact: true }).selectOption("Italian");
+  await page
+    .getByRole("button", { name: "Generate recipes", exact: true })
+    .click();
+  await expect(
+    page.getByText("AI-generated serving suggestion", { exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator(".photo img")
+        .evaluateAll(
+          (imgs) =>
+            imgs.length === 1 &&
+            imgs.every((i) => (i as HTMLImageElement).naturalWidth > 0),
+        ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Save Garden spinach pasta" }).click();
+  await page.getByRole("link", { name: "Saved recipes", exact: true }).click();
+  await page.reload();
+  await expect(page.locator(".photo img")).toHaveAttribute("src", image);
+  expect(calls).toBe(1);
+});
+test("Gemini recipes retain an illustrative image when generation fails", async ({
+  page,
+}) => {
+  await page.route("**/api/recipes/generate", (r) =>
+    r.fulfill({
+      json: {
+        source: "Gemini",
+        recipes: matched(r.request().postDataJSON())
+          .slice(0, 1)
+          .map((x) => ({
+            ...x,
+            id: "fallback-image-test",
+            source: "Gemini",
+            image: undefined,
+          })),
+      },
+    }),
+  );
+  await page.route("**/api/recipes/image", (r) =>
+    r.fulfill({ status: 502, json: { error: "Image quota unavailable" } }),
+  );
+  await page.goto("/#/generate");
+  await page.getByLabel("Your ingredients", { exact: true }).fill("spinach");
+  await page.getByLabel("Cuisine", { exact: true }).selectOption("Italian");
+  await page
+    .getByRole("button", { name: "Generate recipes", exact: true })
+    .click();
+  await expect(
+    page.getByText("Illustrative serving photo", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".photo img")).toHaveAttribute(
+    "src",
+    "/images/pasta.jpg",
+  );
 });

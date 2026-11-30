@@ -6,10 +6,12 @@ import { api } from "./routes/api.ts";
 import { errors } from "./middleware/errors.ts";
 import { openStorage } from "./services/storage.ts";
 import { storageRoutes } from "./routes/storage.ts";
+import { images } from "./routes/images.ts";
 const storage = openStorage();
 const app = express();
 app.disable("x-powered-by");
 app.use("/api/kitchen", storageRoutes(storage));
+app.use("/api", images);
 app.use("/api", api);
 app.use("/api", (_req, res) =>
   res.status(404).json({ error: "Unknown endpoint." }),

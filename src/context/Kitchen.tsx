@@ -116,14 +116,33 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
   }, [message]);
   function save(r: Recipe) {
     set((s) =>
-      s.saved.some((x) => x.id === r.id) ? s : { ...s, saved: [r, ...s.saved] },
+      s.saved.some((x) => x.id === r.id)
+        ? s
+        : {
+            ...s,
+            saved: [
+              {
+                ...r,
+                image: r.image || s.history.find((x) => x.id === r.id)?.image,
+              },
+              ...s.saved,
+            ],
+          },
     );
     notice("Recipe saved to your collection.");
   }
   function pin(r: Recipe) {
     set((s) => ({
       ...s,
-      saved: s.saved.some((x) => x.id === r.id) ? s.saved : [r, ...s.saved],
+      saved: s.saved.some((x) => x.id === r.id)
+        ? s.saved
+        : [
+            {
+              ...r,
+              image: r.image || s.history.find((x) => x.id === r.id)?.image,
+            },
+            ...s.saved,
+          ],
       pins: s.pins.includes(r.id)
         ? s.pins.filter((x) => x !== r.id)
         : [r.id, ...s.pins],
