@@ -13,12 +13,14 @@ import {
   type KitchenState as State,
 } from "../types/state";
 import { loadKitchen, storeKitchen } from "../services/storage";
-import { type Recipe } from "../types/kitchen";
+import { type Item, type Recipe } from "../types/kitchen";
 import { health } from "../services/api";
 import { seed } from "../data/seed";
 const blank = (): State => ({ pantry: [], saved: [], history: [], pins: [] });
 const key = "pantrychef.kitchen.v1";
 type Kitchen = {
+  recipeDraft: Item[];
+  setRecipeDraft: Dispatch<SetStateAction<Item[]>>;
   state: State;
   set: Dispatch<SetStateAction<State>>;
   mode: string;
@@ -29,6 +31,7 @@ type Kitchen = {
 };
 const Context = createContext<Kitchen | null>(null);
 export function KitchenProvider({ children }: { children: ReactNode }) {
+  const [recipeDraft, setRecipeDraft] = useState<Item[]>([]);
   const [state, set] = useState<State>(blank),
     [ready, initialized] = useState(false),
     [mode, setMode] = useState("Connecting"),
@@ -139,7 +142,19 @@ export function KitchenProvider({ children }: { children: ReactNode }) {
     }
   }
   return (
-    <Context.Provider value={{ state, set, mode, notice, save, pin, reset }}>
+    <Context.Provider
+      value={{
+        state,
+        set,
+        mode,
+        notice,
+        save,
+        pin,
+        reset,
+        recipeDraft,
+        setRecipeDraft,
+      }}
+    >
       {ready ? (
         children
       ) : (

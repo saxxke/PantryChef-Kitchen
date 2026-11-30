@@ -27,7 +27,7 @@ Open [PantryChef on localhost](http://localhost:5173). Vite serves the interface
 
 The API starts in **Demo Mode** when no Gemini key is configured. A new browser workspace starts with 12 sample pantry entries. Try **Recipe generator → Italian → Generate recipes**, open *Garden spinach pasta*, then save or pin it. Open **Saved recipes** to find it again after refreshing.
 
-For the scanner, select a JPEG, PNG or WebP up to 5 MB. **Run sample scan** returns a fixed list for demonstrating the review screen. Edit the names and quantities, remove unwanted rows and confirm the addition. **Reset demo** restores the seed pantry and clears this browser’s recipe history, pins and saved recipes after confirmation.
+For the scanner, select a JPEG, PNG or WebP up to 5 MB. After reviewing detections, choose **Find recipes with these ingredients** to generate recipes directly. You can adjust cooking preferences and regenerate on the generator page. This action uses the reviewed photo ingredients for the recipe request. **Confirm and add to pantry** separately saves ingredients to inventory. **Run sample scan** returns a fixed list for demonstrating the review screen. Edit the names and quantities, remove unwanted rows and confirm the addition. **Reset demo** restores the seed pantry and clears this browser’s recipe history, pins and saved recipes after confirmation.
 
 ### Enable live Gemini
 
@@ -101,7 +101,7 @@ Checks performed during implementation:
 
 - TypeScript and the Vite production build completed successfully.
 - Twelve backend, SDK and SQLite tests passed, including persistence across database reopening and stale-write rejection. They covered input validation, expiry exclusion, filters, servings, missing ingredients, scan labeling, file restrictions, SDK image serialization and rejection of malformed model output.
-- Six Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
+- Seven Chrome browser scenarios passed using deterministic API fixtures. They exercised pantry creation, editing, deletion and persistence, generating and saving a recipe, pinning and history, scan review and confirmation, direct scanner-to-recipe generation, photo ingredient request scoping, shopping links, nutrient display, mobile navigation and responsive widths of 390, 768 and 1440 pixels.
 - The health endpoint returned `{"status":"ok","mode":"Demo"}`. SDK behavior was tested with local fixtures. A separate live check using gemini-3.5-flash-lite returned one recipe and seven ingredient detections from the bundled harvest photo. Recognition accuracy was not graded.
 
 ## Production build

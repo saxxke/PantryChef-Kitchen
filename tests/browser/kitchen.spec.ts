@@ -214,3 +214,37 @@ test("equipment and recipe language switch remain available after saving", async
   });
   expect(snapshot.state.saved[0].language).toBe("Gujarati");
 });
+test("standalone scanner generates recipes directly from reviewed ingredients", async ({
+  page,
+}) => {
+  await page.goto("/#/scanner");
+  await expect(page.getByRole("heading", {name:"Fridge scanner",exact:true})).toBeVisible();
+  const before = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("pantrychef.kitchen.v1") || "null"),
+  );
+  await page
+    .getByLabel("Upload image")
+    .setInputFiles("public/images/harvest.jpg");
+  await page.getByRole("button", { name: "Run sample scan" }).click();
+  await page.getByLabel("Ingredient name").fill("Spinach");
+  const sent = page.waitForRequest((r) =>
+    r.url().endsWith("/api/recipes/generate"),
+  );
+  await page
+    .getByRole("button", { name: "Find recipes with these ingredients" })
+    .click();
+  expect(
+    (await sent).postDataJSON().pantry.map((i: { name: string }) => i.name),
+  ).toEqual(["Spinach"]);
+  await expect(
+    page.getByRole("heading", { name: "Your recipes", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Garden spinach pasta" }),
+  ).toBeVisible();
+  await expect(page.locator(".chip[aria-pressed=true]")).toHaveCount(0);
+  const after = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("pantrychef.kitchen.v1") || "null"),
+  );
+  expect(after.pantry).toEqual(before.pantry);
+});

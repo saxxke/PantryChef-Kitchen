@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ScanLine, Upload, Camera, X, Check } from "lucide-react";
+import { ScanLine, Upload, Camera, X, Check, Sparkles } from "lucide-react";
 import { scan } from "../services/api";
 import { useKitchen } from "../context/Kitchen";
 import { ItemFields, newItem } from "../components/ItemFields";
@@ -10,7 +10,7 @@ export function Scanner({
 }: {
   onConfirm?: (items: Item[]) => void;
 }) {
-  const { mode, set, notice } = useKitchen();
+  const { mode, set, notice, setRecipeDraft } = useKitchen();
   const [file, choose] = useState<File | null>(null),
     [url, preview] = useState(""),
     [busy, loading] = useState(false),
@@ -166,6 +166,16 @@ export function Scanner({
               fail("Check the ingredient names, quantities and units.");
               return;
             }
+            const submitter = (e.nativeEvent as SubmitEvent).submitter;
+            if (
+              !onConfirm &&
+              submitter instanceof HTMLButtonElement &&
+              submitter.value === "recipes"
+            ) {
+              setRecipeDraft(parsed.data);
+              go("/generate");
+              return;
+            }
             if (onConfirm) {
               onConfirm(parsed.data);
               return;
@@ -210,10 +220,30 @@ export function Scanner({
               />
             </fieldset>
           ))}
-          <button className="btn green" disabled={!rows.length}>
-            <Check />
-            {onConfirm ? "Use these ingredients" : "Confirm and add to pantry"}
-          </button>
+          <div className="actions">
+            {!onConfirm && (
+              <button
+                className="btn green"
+                type="submit"
+                name="action"
+                value="recipes"
+                disabled={!rows.length}
+              >
+                <Sparkles />
+                Find recipes with these ingredients
+              </button>
+            )}
+            <button
+              type="submit"
+              className={onConfirm ? "btn green" : "btn light"}
+              disabled={!rows.length}
+            >
+              <Check />
+              {onConfirm
+                ? "Use these ingredients"
+                : "Confirm and add to pantry"}
+            </button>
+          </div>
         </form>
       )}
     </>

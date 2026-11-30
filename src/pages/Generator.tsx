@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Sparkles, Check } from "lucide-react";
 import { useKitchen } from "../context/Kitchen";
 import {
@@ -15,13 +15,13 @@ import { Scanner } from "./Scanner";
 import type { Item } from "../types/kitchen";
 import { RecipeCard } from "../components/RecipeCard";
 export function Generator() {
-  const { state, set, mode } = useKitchen();
+  const { state, set, mode, recipeDraft, setRecipeDraft } = useKitchen();
   const available = state.pantry
     .filter((i) => daysLeft(i.expiry) >= 0)
     .sort((a, b) => daysLeft(a.expiry) - daysLeft(b.expiry));
   const [ids, select] = useState<string[]>([]),
     [extra, enter] = useState(""),
-    [scanned, setScanned] = useState<Item[]>([]),
+    [scanned, setScanned] = useState<Item[]>(recipeDraft),
     [showScanner, toggleScanner] = useState(false),
     [p, prefs] = useState<
       Pick<
@@ -49,6 +49,14 @@ export function Generator() {
     [error, fail] = useState(""),
     [results, show] = useState<Recipe[] | null>(null),
     [source, setSource] = useState("");
+  const startedFromScan = useRef(false);
+  useEffect(() => {
+    if (recipeDraft.length && !startedFromScan.current) {
+      startedFromScan.current = true;
+      setRecipeDraft([]);
+      void run();
+    }
+  }, []);
   async function run() {
     loading(true);
     fail("");
